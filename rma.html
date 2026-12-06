@@ -90,6 +90,8 @@ button[type=submit]{background:#00b3ad;border-color:#00b3ad;color:#fff}
 <button type="submit" data-t="send">Envia a RMA</button><button type="button" data-t="print" onclick="print()">Desa en PDF / Imprimeix</button>
 <input type="hidden" name="acceptat_el" id="acceptat">
 <input type="hidden" name="rma" id="rma_num">
+<input type="hidden" name="exp" id="exp_num">
+<input type="hidden" name="sig" id="sig_num">
 <input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
 <input type="hidden" name="versio_legal" id="vlegal">
 <div id="msg" role="status"></div>
@@ -134,6 +136,10 @@ var t = (q.get("ticket") || "").replace(/^#/, "").trim();
 var f = document.getElementById("f"), box = document.getElementById("ticket");
 if (/^[A-Za-z0-9_-]{1,40}$/.test(t)) { box.value = t; box.readOnly = true; }
 f.action = SERVIDOR;
+// enllaç signat pel servidor: sense ell (o canviat) el servidor no accepta l'enviament
+var ex = q.get("exp") || "", sg = q.get("sig") || "";
+document.getElementById("exp_num").value = /^\d{8}$/.test(ex) ? ex : "";
+document.getElementById("sig_num").value = /^[0-9a-f]{40}$/.test(sg) ? sg : "";
 document.getElementById("rma_num").value = new URLSearchParams(location.search).get("rma") || "";
 // en tornar enrere, el boto ha de tornar a funcionar
 addEventListener("pageshow", function () { f.querySelector("button[type=submit]").disabled = false; });
