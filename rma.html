@@ -89,7 +89,6 @@ button[type=submit]{background:#00b3ad;border-color:#00b3ad;color:#fff}
 
 <button type="submit" data-t="send">Envia a RMA</button><button type="button" data-t="print" onclick="print()">Desa en PDF / Imprimeix</button>
 <input type="hidden" name="acceptat_el" id="acceptat">
-<input type="hidden" name="rma" id="rma_num">
 <input type="hidden" name="exp" id="exp_num">
 <input type="hidden" name="sig" id="sig_num">
 <input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
@@ -140,7 +139,6 @@ f.action = SERVIDOR;
 var ex = q.get("exp") || "", sg = q.get("sig") || "";
 document.getElementById("exp_num").value = /^\d{8}$/.test(ex) ? ex : "";
 document.getElementById("sig_num").value = /^[0-9a-f]{40}$/.test(sg) ? sg : "";
-document.getElementById("rma_num").value = new URLSearchParams(location.search).get("rma") || "";
 // en tornar enrere, el boto ha de tornar a funcionar
 addEventListener("pageshow", function () { f.querySelector("button[type=submit]").disabled = false; });
 // Les etiquetes van en català (les llegeix el tècnic); els valors, tal com els escriu el client
@@ -151,12 +149,9 @@ function mailtoUrl() {
     .forEach(function (c) { lines.push(TXT[c[1]][0].replace(" *", "") + ": " + (d.get(c[0]) || "-")); });
   f.querySelectorAll("input[type=file]").forEach(function (i) { for (var k = 0; k < i.files.length; k++) files.push(i.files[k].name); });
   lines.push("Idioma del client: " + d.get("idioma"), "Protecció de dades: acceptada el " + d.get("acceptat_el") + " (text " + d.get("versio_legal") + ")", "Fitxers per adjuntar: " + (files.join(", ") || "cap"));
-  var rma = (q.get("rma") || "").trim();
-  if (!/^[A-Za-z0-9_\/-]{1,40}$/.test(rma)) rma = "";
-  if (rma) lines.splice(1, 0, "Número d'RMA: " + rma);
   // assumpte amb l'ordre que ha triat el tècnic (?subject=)
   var assumpte = (q.get("subject") || "RMA #{ticket} · {serie}").slice(0, 150)
-    .replace(/\{(\w+)\}/g, function (x, k) { return k === "rma" ? rma : String(d.get(k) || ""); })
+    .replace(/\{(\w+)\}/g, function (x, k) { return String(d.get(k) || ""); })
     .replace(/\s+/g, " ").trim();
   return "mailto:" + desti + "?subject=" + encodeURIComponent(assumpte) +
     "&body=" + encodeURIComponent(lines.join("\r\n"));
