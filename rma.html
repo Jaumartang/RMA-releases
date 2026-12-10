@@ -88,7 +88,7 @@ button[type=submit]{background:#00b3ad;border-color:#00b3ad;color:#fff}
 </div>
 <p id="legal"><label><input type="checkbox" name="consentiment" required><span data-t="consent"></span> <a id="politica" target="_blank" rel="noopener noreferrer" data-t="l_politica"></a> *</label></p>
 
-<button type="submit" data-t="send">Envia a RMA</button><button type="button" data-t="print" onclick="print()">Desa en PDF / Imprimeix</button>
+<button type="submit" data-t="send">Envia a RMA</button><button type="button" id="printbtn" data-t="print" onclick="print()">Desa en PDF / Imprimeix</button>
 <input type="hidden" name="acceptat_el" id="acceptat">
 <input type="hidden" name="exp" id="exp_num">
 <input type="hidden" name="sig" id="sig_num">
@@ -141,8 +141,13 @@ f.action = SERVIDOR;
 var ex = q.get("exp") || "", sg = q.get("sig") || "";
 document.getElementById("exp_num").value = /^\d{8}$/.test(ex) ? ex : "";
 document.getElementById("sig_num").value = /^[0-9a-f]{40}$/.test(sg) ? sg : "";
-// en tornar enrere, el boto ha de tornar a funcionar
-addEventListener("pageshow", function () { f.querySelector("button[type=submit]").disabled = false; });
+// amb servidor, cal haver-ho enviat de veritat abans de poder-ho desar en PDF: si no, es podria
+// quedar una "prova" sense que RMA n'hagi rebut res. Sense servidor (proves), desar en PDF es
+// l'unica manera d'arribar al tecnic i ha d'estar sempre disponible.
+var printbtn = document.getElementById("printbtn");
+if (SERVIDOR) printbtn.disabled = true;
+// en tornar enrere, els botons han de tornar a funcionar
+addEventListener("pageshow", function () { f.querySelector("button[type=submit]").disabled = false; if (SERVIDOR) printbtn.disabled = true; });
 // Les etiquetes van en català (les llegeix el tècnic); els valors, tal com els escriu el client
 function mailtoUrl() {
   var d = new FormData(f), lines = [], files = [];
@@ -186,6 +191,7 @@ f.addEventListener("submit", function (e) {
     f.querySelectorAll("input[type=file]").forEach(function (i) { for (var k = 0; k < i.files.length; k++) size += i.files[k].size; });
     if (size > 49 * 1024 * 1024) { e.preventDefault(); estat = "toobig"; avis(); return; }
     f.querySelector("button[type=submit]").disabled = true;
+    printbtn.disabled = false;   // ara si, ja s'esta enviant de veritat a RMA
     return;
   }
   e.preventDefault();
