@@ -40,7 +40,7 @@ jobs:
         env:
           REQUIRE_BROWSER: "1"
           PYTHONUTF8: "1"
-      - run: pyinstaller --noconfirm --windowed --name TwoNavRMA --icon "$env:GITHUB_WORKSPACE\assets\icon.ico" twonav_diag.py
+      - run: pyinstaller --noconfirm --windowed --name TwoNavRMA --icon "$env:GITHUB_WORKSPACE\assets\icon.ico" @(if (Test-Path pyinstaller.args) { Get-Content pyinstaller.args }) twonav_diag.py
       - name: Prova que l'executable arrenca
         run: |
           $p = Start-Process dist\TwoNavRMA\TwoNavRMA.exe -ArgumentList "--selftest" -PassThru
