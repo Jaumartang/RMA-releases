@@ -1,7 +1,8 @@
 name: Compila per a Windows
+run-name: Compila ${{ inputs.tag }}
 
 # El codi és privat (Jaumartang/RMA); aquí només es compila, perquè als repositoris públics Actions és gratis.
-# Es llança a mà o amb: gh workflow run compila-windows.yml -R Jaumartang/RMA-releases -f tag=vX.Y.Z
+# El llança sol vigila-etiquetes.yml quan hi ha una etiqueta nova a RMA; també a mà: gh workflow run compila-windows.yml -R Jaumartang/RMA-releases -f tag=vX.Y.Z
 on:
   workflow_dispatch:
     inputs:

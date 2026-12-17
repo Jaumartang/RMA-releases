@@ -1,0 +1,45 @@
+name: Vigila les etiquetes de RMA
+
+# Cada 10 minuts mira l'última etiqueta vX.Y.Z del repositori privat Jaumartang/RMA. Si encara no té release
+# aquí i no s'ha intentat mai compilar-la, llança compila-windows.yml. Així n'hi ha prou de pujar l'etiqueta a RMA
+# (també en Marià, sense cap accés a aquest repositori). Una compilació fallida no es repeteix sola: s'ha de llançar a mà.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: vigila-etiquetes
+
+jobs:
+  vigila:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Última etiqueta de RMA
+        id: tag
+        env:
+          SOURCE_KEY: ${{ secrets.SOURCE_KEY }}
+        run: |
+          install -m 600 /dev/null ~/clau && printf '%s\n' "$SOURCE_KEY" > ~/clau
+          tag=$(GIT_SSH_COMMAND="ssh -i ~/clau -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+                git ls-remote --tags --refs git@github.com:Jaumartang/RMA.git 'v*' \
+                | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          rm -f ~/clau
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Última etiqueta: $tag"
+      - name: Compila-la si és nova
+        if: steps.tag.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$TAG ja té release"; exit 0; fi
+          if gh run list -R "$GITHUB_REPOSITORY" -w compila-windows.yml -L 100 --json displayTitle --jq '.[].displayTitle' | grep -qx "Compila $TAG"; then
+            echo "$TAG ja s'ha intentat compilar (si ha fallat, llança-la a mà)"; exit 0; fi
+          gh workflow run compila-windows.yml -R "$GITHUB_REPOSITORY" -f tag="$TAG"
+          echo "Compilació de $TAG llançada"
